@@ -1,4 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import type { ColorValue } from 'react-native';
 
 // iPhone uses Apple's symbols. Android and web use Google's Material Symbols.
 const icons = {
@@ -6,10 +7,23 @@ const icons = {
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   checkCircle: { ios: 'checkmark.circle', android: 'check_circle', web: 'check_circle' },
   alert: { ios: 'exclamationmark.circle', android: 'error', web: 'error' },
+  chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
+  add: { ios: 'plus', android: 'add', web: 'add' },
+  camera: { ios: 'camera', android: 'photo_camera', web: 'photo_camera' },
+  clock: { ios: 'clock', android: 'schedule', web: 'schedule' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  home: { ios: 'house', android: 'home', web: 'home' },
+  people: { ios: 'person.2', android: 'group', web: 'group' },
+  person: { ios: 'person', android: 'person', web: 'person' },
+  settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   mail: { ios: 'envelope', android: 'mail', web: 'mail' },
 } satisfies Record<string, SymbolViewProps['name']>;
 
-type Props = { name: keyof typeof icons; size?: number; color: string };
+export type IconName = keyof typeof icons;
+
+type Props = { name: IconName; size?: number; color: ColorValue };
 
 export function Icon({ name, size = 20, color }: Props) {
   return <SymbolView name={icons[name]} size={size} tintColor={color} />;

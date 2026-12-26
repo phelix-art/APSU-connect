@@ -17,7 +17,7 @@ import { colors } from '@/theme';
 export default function LoginScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string }>();
-  const { control, handleSubmit, setFocus } = useForm<LoginForm>({
+  const { control, getValues, handleSubmit, setFocus } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: params.email ?? '', password: '' },
   });
@@ -93,6 +93,15 @@ export default function LoginScreen() {
             />
           )}
         />
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() =>
+            router.push({ pathname: '/forgot-password', params: { email: getValues('email') } })
+          }
+          style={styles.forgot}>
+          <Text style={styles.link}>Forgot password?</Text>
+        </Pressable>
         {login.error && <ErrorMessage>{login.error.message}</ErrorMessage>}
         {needsVerification && (
           <Pressable
@@ -118,6 +127,7 @@ const styles = StyleSheet.create({
   center: { marginTop: 16, textAlign: 'center' },
   subtitle: { marginTop: 6, color: colors.textMuted, fontSize: 15, textAlign: 'center' },
   form: { gap: 16, paddingTop: 32, paddingBottom: 28 },
+  forgot: { alignSelf: 'flex-start' },
   link: { color: colors.heading, fontSize: 14, fontWeight: '600' },
   signup: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

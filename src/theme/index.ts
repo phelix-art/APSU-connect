@@ -11,9 +11,12 @@ export const colors = {
   borderSoft: '#E1E8E4',
   error: '#A1332E',
   onGreen: '#FFFFFF',
+  onGreenMuted: '#E4EFE8',
 };
 
 /** Headings and buttons use this font. Body text uses the phone's own font. */
 export const headingFont = 'Tinos_700Bold';
 
 export const screenPadding = 24;
+
+export const cardShadow = '0 1px 4px rgba(19, 82, 53, 0.08)';

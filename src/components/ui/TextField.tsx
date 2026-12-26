@@ -43,7 +43,7 @@ export function TextField({ label, error, password = false, style, onFocus, onBl
             setIsFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, style]}
+          style={[styles.input, input.multiline && styles.multiline, style]}
           {...input}
         />
         {password && (
@@ -85,5 +85,6 @@ const styles = StyleSheet.create({
     // The box shows focus instead of the browser's own outline.
     outlineWidth: 0,
   },
+  multiline: { minHeight: 110, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },
   toggle: { color: colors.textMuted, fontSize: 13 },
 });

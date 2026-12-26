@@ -88,6 +88,62 @@ export async function resendVerificationEmail(email: string) {
   throw new AuthServiceError('Could not send the email. Please try again.', error.code ?? 'unknown');
 }
 
+export async function sendPasswordReset(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: Linking.createURL('/reset-password'),
+  });
+  if (!error) return;
+
+  if (isAuthRetryableFetchError(error)) throw new AuthServiceError(NETWORK_ERROR, 'network');
+  if (error.status === 429) {
+    throw new AuthServiceError('Please wait a little before asking for another email.', 'rate_limited');
+  }
+  throw new AuthServiceError('Could not send the email. Please try again.', error.code ?? 'unknown');
+}
+
+/** Logs in with the link from a password reset email. False when the link is old or already used. */
+export async function openPasswordResetLink(url: string) {
+  // Supabase puts the login after the # in the link.
+  const values = new URLSearchParams(url.split('#')[1] ?? '');
+  const accessToken = values.get('access_token');
+  const refreshToken = values.get('refresh_token');
+  if (values.get('type') !== 'recovery' || !accessToken || !refreshToken) return false;
+
+  const { error } = await supabase.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+  return !error;
+}
+
+export async function setNewPassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (!error) return;
+
+  if (isAuthRetryableFetchError(error)) throw new AuthServiceError(NETWORK_ERROR, 'network');
+  switch (error.code) {
+    case 'same_password':
+      throw new AuthServiceError('Choose a password you are not already using.', error.code);
+    case 'weak_password':
+      throw new AuthServiceError('That password is too easy to guess.', error.code);
+    default:
+      throw new AuthServiceError(UNKNOWN_ERROR, error.code ?? 'unknown');
+  }
+}
+
+/** Checks the current password first, in case someone else is holding the phone. */
+export async function changePassword(email: string, current: string, next: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password: current });
+  if (error) {
+    if (isAuthRetryableFetchError(error)) throw new AuthServiceError(NETWORK_ERROR, 'network');
+    throw new AuthServiceError(
+      error.code === 'invalid_credentials' ? 'Your current password is wrong' : UNKNOWN_ERROR,
+      error.code ?? 'unknown',
+    );
+  }
+  await setNewPassword(next);
+}
+
 export async function logOut() {
   // "local" logs out this phone only, and works without internet.
   await supabase.auth.signOut({ scope: 'local' });
