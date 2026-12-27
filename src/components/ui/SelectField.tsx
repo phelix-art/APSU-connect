@@ -35,7 +35,7 @@ export function SelectField({ label, placeholder, options, value, onChange, erro
         </Text>
         <Icon name="chevronDown" color={colors.text} />
       </Pressable>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {!!error && <ErrorMessage>{error}</ErrorMessage>}
 
       <OptionSheet
         title={label}

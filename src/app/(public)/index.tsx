@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LightStatusBar } from '@/components/layout/LightStatusBar';
 import { Button } from '@/components/ui/Button';
 import { colors, headingFont } from '@/theme';
 
@@ -13,7 +13,7 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <LightStatusBar />
       <ScrollView
         bounces={false}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>

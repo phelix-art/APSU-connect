@@ -1,20 +1,20 @@
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LightStatusBar } from '@/components/layout/LightStatusBar';
 import { Icon } from '@/components/ui/Icon';
 import { colors } from '@/theme';
 
-/** The green bar with a back arrow on screens you open from somewhere else. */
-export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
+/** The green bar with a back arrow. It shows a title, or anything you put inside it. */
+export function TopBar({ title, children }: PropsWithChildren<{ title?: string }>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
   return (
     <View style={[styles.bar, { paddingTop: insets.top + 12 }]}>
-      <StatusBar style="light" />
+      <LightStatusBar />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back"
@@ -23,10 +23,12 @@ export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}>
         <Icon name="back" size={22} color={colors.onGreen} />
       </Pressable>
-      <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-        {title}
-      </Text>
-      {right}
+      {title && (
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          {title}
+        </Text>
+      )}
+      {children}
     </View>
   );
 }

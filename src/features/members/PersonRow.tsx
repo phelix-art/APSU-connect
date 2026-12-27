@@ -2,9 +2,9 @@ import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { TagList } from '@/components/ui/Tag';
+import { MemberAvatar } from '@/features/members/MemberAvatar';
 import type { MemberCard } from '@/services/memberService';
 import { colors } from '@/theme';
 
@@ -28,7 +28,7 @@ export function PersonRow({ member, showSkills, showMutual, action, footer }: Pr
       <View style={styles.row}>
         <Link href={`/people/${member.id}`} asChild>
           <Pressable accessibilityRole="link" style={styles.person}>
-            <Avatar name={member.full_name} photo={member.avatar_url} />
+            <MemberAvatar id={member.id} name={member.full_name} photo={member.avatar_url} />
             <View style={styles.text}>
               <Text numberOfLines={1} style={styles.name}>
                 {member.full_name}

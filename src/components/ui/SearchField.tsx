@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: colors.background,
   },
-  input: { flex: 1, minWidth: 0, minHeight: 50, color: colors.text, fontSize: 15, outlineWidth: 0 },
+  input: { flex: 1, minWidth: 0, minHeight: 50, color: colors.text, fontSize: 15, outlineStyle: 'solid', outlineWidth: 0 },
 });

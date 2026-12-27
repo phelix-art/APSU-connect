@@ -30,6 +30,11 @@ export default function MyProfileScreen() {
         <Card style={styles.menu}>
           <MenuRow icon="person" title="Edit profile" onPress={() => router.push('/profile/edit')} />
           <MenuRow icon="camera" title="Photos" onPress={() => router.push('/profile/photos')} />
+          <MenuRow
+            icon="calendar"
+            title="My sessions"
+            onPress={() => router.push('/sessions')}
+          />
           {profile.data.role !== 'junior' && (
             <MenuRow
               icon="clock"

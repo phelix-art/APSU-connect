@@ -56,7 +56,7 @@ export function TextField({ label, error, password = false, style, onFocus, onBl
           </Pressable>
         )}
       </View>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {!!error && <ErrorMessage>{error}</ErrorMessage>}
     </View>
   );
 }
@@ -83,6 +83,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     // The box shows focus instead of the browser's own outline.
+    outlineStyle: 'solid',
     outlineWidth: 0,
   },
   multiline: { minHeight: 110, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },

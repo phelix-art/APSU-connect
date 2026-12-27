@@ -1,9 +1,11 @@
 import { Tinos_700Bold } from '@expo-google-fonts/tinos/700Bold';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState, Platform } from 'react-native';
+import { KeyboardProvider, useResizeMode } from 'react-native-keyboard-controller';
 
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 
@@ -11,12 +13,22 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
+// Coming back to the app refreshes what is on screen. Browsers do this by themselves.
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+}
+
 export default function RootLayout() {
+  // Stops Android from also sliding the whole screen up when the keyboard opens.
+  useResizeMode();
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
+        <KeyboardProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </KeyboardProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
