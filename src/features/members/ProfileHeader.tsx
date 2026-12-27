@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/Avatar';
 import { Tag } from '@/components/ui/Tag';
+import { MemberAvatar } from '@/features/members/MemberAvatar';
 import { memberSubtitle } from '@/features/members/PersonRow';
 import { usePhotoSource } from '@/hooks/usePhotoSource';
 import type { Member } from '@/services/memberService';
@@ -44,7 +44,12 @@ export function ProfileHeader({ member }: { member: Member }) {
         )}
       </View>
       <View style={styles.avatar}>
-        <Avatar name={member.full_name} photo={member.avatar_url} size={AVATAR_SIZE} />
+        <MemberAvatar
+          id={member.id}
+          name={member.full_name}
+          photo={member.avatar_url}
+          size={AVATAR_SIZE}
+        />
       </View>
       <Text accessibilityRole="header" style={styles.name}>
         {member.full_name}

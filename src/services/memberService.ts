@@ -23,6 +23,7 @@ export type Member = MemberCard & {
   level: string | null;
   photos: string[];
   connections_count: number;
+  sessions_count: number;
   availability: AvailabilitySlot[];
   request_message: string | null;
 };

@@ -14,6 +14,7 @@ export function ProfileDetails({ member }: { member: Member }) {
       <Card style={styles.stats}>
         <Stat value={member.connections_count} label="Connections" />
         <Stat value={member.graduation_year} label="Year group" />
+        <Stat value={member.sessions_count} label="Sessions" />
       </Card>
       {member.bio && (
         <Card style={styles.card}>

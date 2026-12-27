@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { Link, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LightStatusBar } from '@/components/layout/LightStatusBar';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { QueryState } from '@/components/ui/QueryState';
+import { EventRow, RsvpButton } from '@/features/events/EventRow';
+import { useEvents } from '@/features/events/queries';
 import { ConnectButton } from '@/features/members/ConnectButton';
 import { useMyProfile, useNetwork, useSuggestedMembers } from '@/features/members/queries';
 import type { MemberCard } from '@/services/memberService';
@@ -24,10 +26,11 @@ export default function HomeScreen() {
   const profile = useMyProfile();
   const requests = useNetwork('requests');
   const suggested = useSuggestedMembers();
+  const events = useEvents('upcoming');
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <LightStatusBar />
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <Image source={require('@/assets/images/apsu-crest.png')} style={styles.crest} />
         <View style={styles.names}>
@@ -65,6 +68,20 @@ export default function HomeScreen() {
             query={suggested}
             empty="No one new to suggest yet. More people will show here as members join."
           />
+        )}
+
+        <View style={styles.sectionHeader}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Upcoming event
+          </Text>
+          <Link href="/events" style={styles.sectionLink}>
+            All events
+          </Link>
+        </View>
+        {events.data?.length ? (
+          <EventRow event={events.data[0]} action={<RsvpButton event={events.data[0]} />} />
+        ) : (
+          <QueryState query={events} empty="No events planned yet." />
         )}
       </ScrollView>
     </View>

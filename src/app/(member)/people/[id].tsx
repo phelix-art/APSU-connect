@@ -1,8 +1,9 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScrollWithFooter } from '@/components/layout/ScrollWithFooter';
 import { TopBar } from '@/components/layout/TopBar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -13,6 +14,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { ProfileDetails } from '@/features/members/ProfileDetails';
 import { ProfileHeader } from '@/features/members/ProfileHeader';
 import { useConnectionAction, useMember } from '@/features/members/queries';
+import { useOpenChat } from '@/features/messages/queries';
 import { errorMessage } from '@/services/errors';
 import type { Member } from '@/services/memberService';
 import { colors } from '@/theme';
@@ -29,31 +31,29 @@ export default function PersonScreen() {
     <View style={styles.screen}>
       <TopBar title="Profile" />
       {member.data ? (
-        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-          <ScrollView keyboardShouldPersistTaps="handled" style={styles.fill}>
-            <ProfileHeader member={member.data} />
-            <View style={styles.details}>
-              {member.data.request_message && (
-                <Card style={styles.request}>
-                  <Text style={styles.requestTitle}>{member.data.full_name} wrote</Text>
-                  <Text style={styles.requestText}>{member.data.request_message}</Text>
-                </Card>
-              )}
-              <ProfileDetails member={member.data} />
-              {!isMe && member.data.connection === 'none' && (
-                <TextField
-                  label="Add a note to your request (optional)"
-                  placeholder={`Say hello to ${member.data.full_name.split(' ')[0]}`}
-                  value={note}
-                  onChangeText={setNote}
-                  maxLength={300}
-                  multiline
-                />
-              )}
-            </View>
-          </ScrollView>
-          {!isMe && <ConnectionBar member={member.data} note={note} />}
-        </KeyboardAvoidingView>
+        <ScrollWithFooter footer={!isMe && <ConnectionBar member={member.data} note={note} />}>
+          <ProfileHeader member={member.data} />
+          <View style={styles.details}>
+            {member.data.request_message && (
+              <Card style={styles.request}>
+                <Text style={styles.requestTitle}>{member.data.full_name} wrote</Text>
+                <Text style={styles.requestText}>{member.data.request_message}</Text>
+              </Card>
+            )}
+            <ProfileDetails member={member.data} />
+            {member.data.connection === 'connected' && <RemoveConnection member={member.data} />}
+            {!isMe && member.data.connection === 'none' && (
+              <TextField
+                label="Add a note to your request (optional)"
+                placeholder={`Say hello to ${member.data.full_name.split(' ')[0]}`}
+                value={note}
+                onChangeText={setNote}
+                maxLength={300}
+                multiline
+              />
+            )}
+          </View>
+        </ScrollWithFooter>
       ) : (
         <QueryState query={member} empty="This member is no longer on APSU Connect." />
       )}
@@ -63,12 +63,15 @@ export default function PersonScreen() {
 
 function ConnectionBar({ member, note }: { member: Member; note: string }) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const openChat = useOpenChat();
   const action = useConnectionAction(member.id);
   const pending = action.isPending ? action.variables.type : null;
+  const error = action.error ?? openChat.error;
 
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
-      {action.error && <ErrorMessage>{errorMessage(action.error)}</ErrorMessage>}
+      {error && <ErrorMessage>{errorMessage(error)}</ErrorMessage>}
       <View style={styles.buttons}>
         {member.connection === 'none' && (
           <Button
@@ -107,20 +110,22 @@ function ConnectionBar({ member, note }: { member: Member; note: string }) {
           />
         )}
         {member.connection === 'connected' && (
-          <Button
-            title="Remove connection"
-            variant="outline"
-            style={styles.button}
-            loading={!!pending}
-            onPress={() =>
-              confirm(
-                'Remove connection?',
-                `You and ${member.full_name} will no longer be connected.`,
-                'Remove',
-                () => action.mutate({ type: 'remove' }),
-              )
-            }
-          />
+          <>
+            <Button
+              title="Message"
+              variant={member.can_mentor ? 'outline' : 'solid'}
+              style={styles.button}
+              loading={openChat.isPending}
+              onPress={() => openChat.mutate(member.id)}
+            />
+            {member.can_mentor && (
+              <Button
+                title="Book a session"
+                style={styles.button}
+                onPress={() => router.push(`/sessions/book/${member.id}`)}
+              />
+            )}
+          </>
         )}
         {member.connection === 'declined' && (
           <Text style={styles.declined}>
@@ -133,9 +138,28 @@ function ConnectionBar({ member, note }: { member: Member; note: string }) {
   );
 }
 
+function RemoveConnection({ member }: { member: Member }) {
+  const action = useConnectionAction(member.id);
+  return (
+    <Button
+      compact
+      title="Remove connection"
+      variant="danger"
+      loading={action.isPending}
+      onPress={() =>
+        confirm(
+          'Remove connection?',
+          `You and ${member.full_name} will no longer be able to message each other.`,
+          'Remove',
+          () => action.mutate({ type: 'remove' }),
+        )
+      }
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
-  fill: { flex: 1 },
   details: { gap: 12, padding: 20 },
   request: { gap: 6, borderColor: colors.green, backgroundColor: colors.tint },
   requestTitle: { color: colors.text, fontSize: 14, fontWeight: '600' },

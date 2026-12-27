@@ -7,6 +7,7 @@ import { Heading } from '@/components/ui/Heading';
 import { QueryState } from '@/components/ui/QueryState';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/features/auth/AuthContext';
+import { LiveProvider } from '@/features/messages/LiveContext';
 import { logOut } from '@/services/authService';
 import { getAccountStatus } from '@/services/profileService';
 import { colors } from '@/theme';
@@ -24,7 +25,13 @@ export default function MemberLayout() {
   });
   const logout = useMutation({ mutationFn: logOut });
 
-  if (status.data === 'active') return <Stack screenOptions={{ headerShown: false }} />;
+  if (status.data === 'active') {
+    return (
+      <LiveProvider userId={userId}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </LiveProvider>
+    );
+  }
 
   return (
     <Screen footer={<Button title="Log out" variant="outline" onPress={() => logout.mutate()} />}>

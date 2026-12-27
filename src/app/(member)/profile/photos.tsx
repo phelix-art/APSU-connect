@@ -33,21 +33,21 @@ function PhotoEditor({ profile }: { profile: Member }) {
   const changeAvatar = useProfileUpdate(async () => {
     const photo = await pickPhoto([1, 1]);
     if (!photo) return;
-    await updateProfile(id, { avatar_url: await uploadPhoto(id, photo) });
-    if (avatar) await deletePhoto(avatar);
+    await updateProfile(id, { avatar_url: await uploadPhoto('avatars', id, photo) });
+    if (avatar) await deletePhoto('avatars', avatar);
   });
   const removeAvatar = useProfileUpdate(async (path: string) => {
     await updateProfile(id, { avatar_url: null });
-    await deletePhoto(path);
+    await deletePhoto('avatars', path);
   });
   const addPhoto = useProfileUpdate(async () => {
     const photo = await pickPhoto([16, 9]);
     if (!photo) return;
-    await updateProfile(id, { photos: [...photos, await uploadPhoto(id, photo)] });
+    await updateProfile(id, { photos: [...photos, await uploadPhoto('avatars', id, photo)] });
   });
   const removePhoto = useProfileUpdate(async (path: string) => {
     await updateProfile(id, { photos: photos.filter((photo) => photo !== path) });
-    await deletePhoto(path);
+    await deletePhoto('avatars', path);
   });
 
   const isBusy = [changeAvatar, removeAvatar, addPhoto, removePhoto].some((item) => item.isPending);

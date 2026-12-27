@@ -1,5 +1,6 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, screenPadding } from '@/theme';
@@ -9,17 +10,17 @@ export function Screen({ children, footer }: PropsWithChildren<{ footer?: ReactN
   const insets = useSafeAreaInsets();
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 },
-        ]}>
-        <View style={styles.body}>{children}</View>
-        {footer && <View style={styles.footer}>{footer}</View>}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <KeyboardAwareScrollView
+      bottomOffset={24}
+      keyboardShouldPersistTaps="handled"
+      style={styles.fill}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 },
+      ]}>
+      <View style={styles.body}>{children}</View>
+      {footer && <View style={styles.footer}>{footer}</View>}
+    </KeyboardAwareScrollView>
   );
 }
 
