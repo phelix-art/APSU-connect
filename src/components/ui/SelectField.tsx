@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { Icon } from '@/components/ui/Icon';
-import { colors, headingFont, screenPadding } from '@/theme';
-
-type Option = { id: string; name: string };
+import { OptionSheet, type Option } from '@/components/ui/OptionSheet';
+import { colors } from '@/theme';
 
 type Props = {
   label: string;
@@ -20,7 +18,6 @@ type Props = {
 
 export function SelectField({ label, placeholder, options, value, onChange, error, disabled }: Props) {
   const [isOpen, setIsOpen] = useState(false);
-  const insets = useSafeAreaInsets();
   const selected = options.find((option) => option.id === value);
 
   return (
@@ -40,37 +37,14 @@ export function SelectField({ label, placeholder, options, value, onChange, erro
       </Pressable>
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
-      <Modal
-        visible={isOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setIsOpen(false)}>
-        <Pressable
-          accessibilityLabel="Close"
-          style={styles.backdrop}
-          onPress={() => setIsOpen(false)}
-        />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
-          <Text style={styles.sheetTitle}>{label}</Text>
-          <FlatList
-            data={options}
-            keyExtractor={(option) => option.id}
-            renderItem={({ item }) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: item.id === value }}
-                onPress={() => {
-                  onChange(item.id);
-                  setIsOpen(false);
-                }}
-                style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}>
-                <Text style={styles.value}>{item.name}</Text>
-                {item.id === value && <Icon name="check" color={colors.green} />}
-              </Pressable>
-            )}
-          />
-        </View>
-      </Modal>
+      <OptionSheet
+        title={label}
+        options={options}
+        value={value}
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        onChange={onChange}
+      />
     </View>
   );
 }
@@ -92,27 +66,4 @@ const styles = StyleSheet.create({
   boxError: { borderColor: colors.error },
   value: { flex: 1, color: colors.text, fontSize: 15 },
   placeholder: { color: colors.placeholder },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.4)' },
-  sheet: {
-    marginTop: 'auto',
-    maxHeight: '70%',
-    backgroundColor: colors.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 20,
-  },
-  sheetTitle: {
-    color: colors.heading,
-    fontFamily: headingFont,
-    fontSize: 20,
-    paddingHorizontal: screenPadding,
-    paddingBottom: 8,
-  },
-  option: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: screenPadding,
-  },
-  optionPressed: { backgroundColor: colors.tint },
 });
