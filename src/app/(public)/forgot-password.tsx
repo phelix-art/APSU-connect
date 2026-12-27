@@ -22,6 +22,7 @@ export default function ForgotPasswordScreen() {
   });
   const send = useMutation({
     mutationFn: ({ email }: ForgotPasswordForm) => sendPasswordReset(email),
+    onSuccess: (_, { email }) => router.push({ pathname: '/reset-password', params: { email } }),
   });
   const submit = handleSubmit((form) => send.mutate(form));
 
@@ -30,7 +31,7 @@ export default function ForgotPasswordScreen() {
       footer={
         <>
           <Button
-            title={send.isSuccess ? 'Send it again' : 'Send reset link'}
+            title="Send code"
             loading={send.isPending}
             onPress={() => submit()}
           />
@@ -43,7 +44,7 @@ export default function ForgotPasswordScreen() {
       }>
       <Heading style={styles.heading}>Reset your password</Heading>
       <Text style={styles.text}>
-        Enter the email you signed up with. We will send you a link to choose a new password.
+        Enter the email you signed up with. We will send you a code to choose a new password.
       </Text>
       <View style={styles.form}>
         <Controller
@@ -68,11 +69,6 @@ export default function ForgotPasswordScreen() {
           )}
         />
         {send.error && <ErrorMessage>{send.error.message}</ErrorMessage>}
-        {send.isSuccess && (
-          <Text style={styles.text}>
-            If {send.variables.email} has an account, a link is on its way. Open it on this phone.
-          </Text>
-        )}
       </View>
     </Screen>
   );

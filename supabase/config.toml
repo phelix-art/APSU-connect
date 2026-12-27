@@ -13,6 +13,14 @@ additional_redirect_urls = ["apsuconnect://**", "exp://**", "http://localhost:80
 enable_signup = true
 enable_confirmations = true
 
+[auth.email.template.confirmation]
+subject = "Your APSU Connect code"
+content_path = "./supabase/templates/confirm-sign-up.html"
+
+[auth.email.template.recovery]
+subject = "Reset your APSU Connect password"
+content_path = "./supabase/templates/reset-password.html"
+
 # This function is called before anyone is logged in, so there is no user token
 # to check. The function checks the app's publishable key itself.
 [functions.register-with-code]

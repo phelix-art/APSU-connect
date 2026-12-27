@@ -21,6 +21,21 @@ export const supabase = createClient(url, publishableKey, {
   },
 });
 
+/**
+ * A separate connection for checking an emailed code. A right code logs in whoever
+ * uses it, and this keeps that login out of the app until they log in themselves.
+ */
+export function createCodeClient() {
+  return createClient(url!, publishableKey!, {
+    auth: {
+      storageKey: 'emailed-code',
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
 // Keep the login fresh while the app is open, and stop when it is in the background.
 if (Platform.OS !== 'web') {
   AppState.addEventListener('change', (state) => {

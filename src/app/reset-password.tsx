@@ -1,64 +1,54 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useLinkingURL } from 'expo-linking';
-import { useRouter } from 'expo-router';
+import { useMutation } from '@tanstack/react-query';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { Heading } from '@/components/ui/Heading';
-import { QueryState } from '@/components/ui/QueryState';
 import { Screen } from '@/components/ui/Screen';
+import { EmailCodeScreen } from '@/features/auth/EmailCodeScreen';
 import { PasswordFields } from '@/features/auth/PasswordFields';
 import { resetPasswordSchema, type ResetPasswordForm } from '@/features/auth/schemas';
-import { openPasswordResetLink, setNewPassword } from '@/services/authService';
-import { colors } from '@/theme';
+import { sendPasswordReset, verifyResetCode } from '@/services/authService';
 
-/**
- * The link in the password reset email opens this screen. It sits outside the
- * (public) and (member) groups because opening the link also logs the person in.
- */
+type SavePassword = (password: string) => Promise<void>;
+
+/** Asks for the emailed code, then for a new password, then goes back to log in. */
 export default function ResetPasswordScreen() {
   const router = useRouter();
-  const url = useLinkingURL();
-  // A link works once, so the answer is kept and never asked for again.
-  const link = useQuery({
-    queryKey: ['password-reset-link', url],
-    queryFn: () => openPasswordResetLink(url ?? ''),
-    enabled: !!url,
-    staleTime: Infinity,
-    retry: false,
-  });
+  const { email } = useLocalSearchParams<{ email?: string }>();
+  const [savePassword, setSavePassword] = useState<SavePassword>();
 
-  if (link.data) return <NewPasswordForm />;
-  if (link.isPending) {
-    return (
-      <Screen>
-        <QueryState query={link} />
-      </Screen>
-    );
-  }
+  if (!email) return <Redirect href="/forgot-password" />;
+  if (savePassword) return <NewPasswordForm email={email} savePassword={savePassword} />;
   return (
-    <Screen
-      footer={
-        <Button title="Send a new link" onPress={() => router.replace('/forgot-password')} />
-      }>
-      <Heading style={styles.heading}>This link has expired</Heading>
-      <Text style={styles.text}>Reset links work once and only for a short time.</Text>
-    </Screen>
+    <EmailCodeScreen
+      email={email}
+      help="No email? Look in your spam folder, and check that this is the address you signed up with."
+      verify={verifyResetCode}
+      resend={sendPasswordReset}
+      // The extra function stops React from calling savePassword itself.
+      onVerified={(save) => setSavePassword(() => save)}
+      onLogIn={() => router.replace({ pathname: '/login', params: { email } })}
+    />
   );
 }
 
-function NewPasswordForm() {
+type FormProps = { email: string; savePassword: SavePassword };
+
+function NewPasswordForm({ email, savePassword }: FormProps) {
   const router = useRouter();
   const { control, handleSubmit } = useForm<ResetPasswordForm>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { password: '', confirmPassword: '' },
   });
   const save = useMutation({
-    mutationFn: ({ password }: ResetPasswordForm) => setNewPassword(password),
-    onSuccess: () => router.replace('/home'),
+    mutationFn: ({ password }: ResetPasswordForm) => savePassword(password),
+    onSuccess: () =>
+      router.dismissTo({ pathname: '/login', params: { email, notice: 'password-changed' } }),
   });
   const submit = handleSubmit((form) => save.mutate(form));
 
@@ -78,6 +68,5 @@ function NewPasswordForm() {
 
 const styles = StyleSheet.create({
   heading: { marginTop: 32 },
-  text: { marginTop: 8, color: colors.textMuted, fontSize: 15, lineHeight: 23 },
   form: { gap: 16, paddingTop: 28 },
 });

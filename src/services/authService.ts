@@ -1,7 +1,6 @@
 import { FunctionsHttpError, isAuthRetryableFetchError } from '@supabase/supabase-js';
-import * as Linking from 'expo-linking';
 
-import { supabase } from '@/lib/supabase';
+import { createCodeClient, supabase } from '@/lib/supabase';
 
 /** An error whose message can be shown to the member as it is. */
 export class AuthServiceError extends Error {
@@ -49,7 +48,6 @@ export async function registerWithCode(
     action: 'register',
     ...input,
     acceptedConduct: true,
-    redirectTo: Linking.createURL('/login'),
   });
 }
 
@@ -63,7 +61,7 @@ export async function logIn(email: string, password: string) {
       throw new AuthServiceError('Wrong email or password', error.code);
     case 'email_not_confirmed':
       throw new AuthServiceError(
-        'Please verify your email first. Open the link we sent you, then log in.',
+        'Please verify your email first. We sent you a code when you signed up.',
         error.code,
       );
     case 'over_request_rate_limit':
@@ -74,11 +72,7 @@ export async function logIn(email: string, password: string) {
 }
 
 export async function resendVerificationEmail(email: string) {
-  const { error } = await supabase.auth.resend({
-    type: 'signup',
-    email,
-    options: { emailRedirectTo: Linking.createURL('/login') },
-  });
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
   if (!error) return;
 
   if (isAuthRetryableFetchError(error)) throw new AuthServiceError(NETWORK_ERROR, 'network');
@@ -89,9 +83,7 @@ export async function resendVerificationEmail(email: string) {
 }
 
 export async function sendPasswordReset(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: Linking.createURL('/reset-password'),
-  });
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
   if (!error) return;
 
   if (isAuthRetryableFetchError(error)) throw new AuthServiceError(NETWORK_ERROR, 'network');
@@ -101,23 +93,36 @@ export async function sendPasswordReset(email: string) {
   throw new AuthServiceError('Could not send the email. Please try again.', error.code ?? 'unknown');
 }
 
-/** Logs in with the link from a password reset email. False when the link is old or already used. */
-export async function openPasswordResetLink(url: string) {
-  // Supabase puts the login after the # in the link.
-  const values = new URLSearchParams(url.split('#')[1] ?? '');
-  const accessToken = values.get('access_token');
-  const refreshToken = values.get('refresh_token');
-  if (values.get('type') !== 'recovery' || !accessToken || !refreshToken) return false;
+/** Checks a code from an email, without logging the person in to the app. */
+async function checkEmailCode(type: 'signup' | 'recovery', email: string, code: string) {
+  const client = createCodeClient();
+  const { error } = await client.auth.verifyOtp({ type, email, token: code });
+  if (!error) return client;
 
-  const { error } = await supabase.auth.setSession({
-    access_token: accessToken,
-    refresh_token: refreshToken,
-  });
-  return !error;
+  if (isAuthRetryableFetchError(error)) throw new AuthServiceError(NETWORK_ERROR, 'network');
+  if (error.status === 429) {
+    throw new AuthServiceError('Too many tries. Please wait a few minutes.', 'rate_limited');
+  }
+  throw new AuthServiceError('That code is wrong or has expired.', error.code ?? 'unknown');
 }
 
-export async function setNewPassword(password: string) {
-  const { error } = await supabase.auth.updateUser({ password });
+export async function verifySignupCode(email: string, code: string) {
+  const client = await checkEmailCode('signup', email, code);
+  await client.auth.signOut({ scope: 'local' });
+}
+
+/** Returns what saves the new password, since only the right code allows that. */
+export async function verifyResetCode(email: string, code: string) {
+  const client = await checkEmailCode('recovery', email, code);
+  return async (password: string) => {
+    await setNewPassword(password, client);
+    // Someone may have reset it because a stranger got in, so log out every phone.
+    await client.auth.signOut({ scope: 'global' });
+  };
+}
+
+export async function setNewPassword(password: string, client = supabase) {
+  const { error } = await client.auth.updateUser({ password });
   if (!error) return;
 
   if (isAuthRetryableFetchError(error)) throw new AuthServiceError(NETWORK_ERROR, 'network');

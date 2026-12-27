@@ -14,12 +14,24 @@ import { loginSchema, type LoginForm } from '@/features/auth/schemas';
 import { AuthServiceError, logIn } from '@/services/authService';
 import { colors } from '@/theme';
 
+const NOTICES: Record<string, string> = {
+  'email-verified': 'Your email is verified. Log in to continue.',
+  'password-changed': 'Your password is changed. Log in with the new one.',
+};
+
+type Params = { email?: string; notice?: string };
+
 export default function LoginScreen() {
+  const params = useLocalSearchParams<Params>();
+  // The key empties the form when the person comes back with a new password.
+  return <LoginContent key={params.notice} {...params} />;
+}
+
+function LoginContent({ email, notice }: Params) {
   const router = useRouter();
-  const params = useLocalSearchParams<{ email?: string }>();
   const { control, getValues, handleSubmit, setFocus } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: params.email ?? '', password: '' },
+    defaultValues: { email: email ?? '', password: '' },
   });
 
   // After a successful login the root layout switches to the member screens by itself.
@@ -51,6 +63,8 @@ export default function LoginScreen() {
       />
       <Heading style={styles.center}>Welcome back</Heading>
       <Text style={styles.subtitle}>Log in to APSU Connect</Text>
+
+      {!!notice && !!NOTICES[notice] && <Text style={styles.notice}>{NOTICES[notice]}</Text>}
 
       <View style={styles.form}>
         <Controller
@@ -112,7 +126,7 @@ export default function LoginScreen() {
                 params: { email: login.variables?.email },
               })
             }>
-            <Text style={styles.link}>I did not get the email</Text>
+            <Text style={styles.link}>Enter the code from the email</Text>
           </Pressable>
         )}
       </View>
@@ -126,6 +140,17 @@ const styles = StyleSheet.create({
   crest: { width: 104, height: 104, alignSelf: 'center' },
   center: { marginTop: 16, textAlign: 'center' },
   subtitle: { marginTop: 6, color: colors.textMuted, fontSize: 15, textAlign: 'center' },
+  notice: {
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: colors.tint,
+    color: colors.heading,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
   form: { gap: 16, paddingTop: 32, paddingBottom: 28 },
   forgot: { alignSelf: 'flex-start' },
   link: { color: colors.heading, fontSize: 14, fontWeight: '600' },
